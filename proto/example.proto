@@ -1,0 +1,36 @@
+syntax = "proto3";
+package example;
+option go_package = "github.com/doublejumptokyo/grpc-lambda-boilerplate/go/feature/example";
+import "google/api/annotations.proto";
+
+service ExampleService {
+  rpc GetExample(GetExampleRequest) returns (GetExampleResponse) {
+    option (google.api.http) = {
+      get: "/example/{id}"
+    };
+  }
+
+  rpc CreateExample(CreateExampleRequest) returns (CreateExampleResponse) {
+    option (google.api.http) = {
+      post: "/example"
+      body: "*"
+    };
+  }
+}
+
+message GetExampleRequest {
+  string id = 1;
+}
+
+message GetExampleResponse {
+  string id = 1;
+  string name = 2;
+}
+
+message CreateExampleRequest {
+  string name = 1;
+}
+
+message CreateExampleResponse {
+  string id = 1;
+}
