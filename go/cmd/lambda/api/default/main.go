@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"log"
-	"net/http"
 
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/aws/aws-lambda-go/lambda"
@@ -14,42 +13,52 @@ import (
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 )
 
-var adapter *httpadapter.HandlerAdapter
+var adapter *httpadapter.HandlerAdapterV2
 
 func init() {
 	mux := runtime.NewServeMux()
 	ctx := context.Background()
-	
+
 	err := example.RegisterExampleServiceHandlerServer(ctx, mux, &example_service.ExampleServiceServer{})
 	if err != nil {
 		log.Fatal(err)
 	}
-	
+
 	adapter = interceptor.HttpAdapterWithMiddlewares(mux)
 }
 
-func Handler(ctx context.Context, req events.APIGatewayProxyRequest) (events.APIGatewayProxyResponse, error) {
-	if req.HTTPMethod == "OPTIONS" {
-		return events.APIGatewayProxyResponse{
-			StatusCode: http.StatusOK,
+func Handler(ctx context.Context, req events.APIGatewayV2HTTPRequest) (events.APIGatewayV2HTTPResponse, error) {
+	if req.RequestContext.HTTP.Method == "OPTIONS" {
+		origin := ""
+		if req.Headers != nil {
+			origin = req.Headers["origin"]
+		}
+		return events.APIGatewayV2HTTPResponse{
+			StatusCode: 200,
 			Headers: map[string]string{
-				"Access-Control-Allow-Origin":  req.Headers["origin"],
+				"Access-Control-Allow-Origin":  origin,
 				"Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 				"Access-Control-Allow-Headers": "Content-Type",
 			},
 		}, nil
 	}
-	
+
 	res, err := adapter.ProxyWithContext(ctx, req)
 	if err != nil {
-		return events.APIGatewayProxyResponse{}, err
+		return events.APIGatewayV2HTTPResponse{}, err
 	}
-	
-	res.Headers = map[string]string{
-		"Content-Type":                "application/json",
-		"Access-Control-Allow-Origin": req.Headers["origin"],
+
+	origin := ""
+	if req.Headers != nil {
+		origin = req.Headers["origin"]
 	}
-	
+
+	if res.Headers == nil {
+		res.Headers = make(map[string]string)
+	}
+	res.Headers["Content-Type"] = "application/json"
+	res.Headers["Access-Control-Allow-Origin"] = origin
+
 	return res, nil
 }
 

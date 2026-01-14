@@ -7,8 +7,8 @@ import (
 	"github.com/awslabs/aws-lambda-go-api-proxy/httpadapter"
 )
 
-func HttpAdapterWithMiddlewares(mux http.Handler) *httpadapter.HandlerAdapter {
-	return httpadapter.New(accessLogMiddleware(mux))
+func HttpAdapterWithMiddlewares(mux http.Handler) *httpadapter.HandlerAdapterV2 {
+	return httpadapter.NewV2(accessLogMiddleware(mux))
 }
 
 func accessLogMiddleware(h http.Handler) http.Handler {
